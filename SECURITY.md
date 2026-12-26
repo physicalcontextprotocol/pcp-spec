@@ -51,7 +51,7 @@ details of an unfixed vulnerability publicly.
 | `pcp-spec` | yes | v0.5 protocol line and JSON Schema v0.6.0 |
 | `pcp-python` | yes | v0.5 line |
 | `pcp-typescript` | best-effort | v0.5, skeleton SDK — no test suite yet |
-| `pcp-rust` | best-effort | `pcp-core` only; `pcp-ledger` does not currently compile |
+| `pcp-rust` | best-effort | `pcp-core` only; ledger Redis and etcd storage backends are placeholders |
 | `pcp-conformance` | best-effort | v0.5 |
 | `pcp-safety` | best-effort | TEE attestator and safety-loop are mock-backed |
 | `pcp-servers` | best-effort | illustrative only, no hardware drivers |

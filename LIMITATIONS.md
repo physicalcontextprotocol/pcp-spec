@@ -1,30 +1,28 @@
 # PCP: Verified State & Open Research Problems
 
 This document exists so that every claim PCP makes about itself is
-checkable. If something is not listed under "Verified today", treat it
+checkable. If something is not listed under "Local verification", treat it
 as not yet proven — that is deliberate, not an oversight.
 
-Everything below was **re-run while assembling the v1.0.0 release**, not
-carried forward from an earlier draft. Where an earlier draft's number
-did not reproduce, it has been corrected here, and the correction is
-recorded rather than quietly overwritten.
+Results are dated below. The December checks cover local builds and tests;
+they do not establish hardware safety or the state of GitHub CI.
 
-## Verified today
+## Local verification
 
 Each line below is backed by an actual run — a test suite, a schema
 validator, or a CI job — not by design intent or code review.
 
-### Test results (re-run 2026-09-28)
+### Local results (2026-12-26)
 
 | Component | Command | Result |
 |---|---|---|
-| `pcp-python` | `pytest -q` on `pip install -e ".[dev,numerics]"`, Python 3.12 | **214 collected, 213 passed, 1 skipped** |
-| the one skip | `pytest -q -rs` | `tests/v05/test_hnn_gate.py:208` — *"torch/numpy available — cannot test missing-deps path"*. It is an `importorskip`-style guard for the absent-dependency branch, and it can only run when torch/numpy are **not** installed. |
-| `pcp-rust/pcp-core` | `cargo test` | **43 passed, 0 failed** |
-| `pcp-conformance` | `pytest -q` | **42 passed** |
+| `pcp-python` | `python3 -m pytest -q`, Python 3.12.7, existing local dependencies | **160 collected, 159 passed, 1 skipped** |
+| `pcp-rust/pcp-core` | `cargo test --offline` | **43 passed, 0 failed** |
+| `pcp-conformance` | `python3 -m pytest -q` | **42 passed** against the in-process mock; pytest-asyncio reports a deprecated event-loop fixture |
 | `pcp-spec` schema | `python schema/v0.6.0/verify.py` | **5 fixtures, 0 failures** — 2 valid accepted, 3 invalid rejected *for the stated reason* |
-| `pcp-typescript` | `npx tsc --noEmit` (typescript installed locally) | **32 compile errors** across 7 files. No test suite exists. |
-| `pcp-rust/pcp-ledger` | `cargo build` | **19 compile errors** (cargo's own summary: *19 previous errors; 45 warnings*). Not runnable. |
+| `pcp-typescript` | `npm run build` and `./node_modules/.bin/tsc --noEmit`, with existing local dependencies | Both pass. No test suite exists. |
+| `pcp-rust/ledger` | `cargo build --offline` | Builds with warnings; this does not verify its storage backends. |
+| `pcp-cpp` | Fresh CMake build followed by `ctest --output-on-failure` | **2 CTest tests passed**; the interop test reported 17 checks passed, 0 skipped. ROS 2 was disabled. |
 
 **A note on how to check the TypeScript number, because it bites.** With
 no local `node_modules`, `npx tsc --noEmit` prints a decoy banner
@@ -36,18 +34,17 @@ like a clean build. Install dev dependencies first
 is sound — but the local one-liner is a trap, and it is how the previous
 "19 errors" figure went stale in the first place.
 
-The single skip is a Gate-4 HNN test guarding the missing-dependency
-branch. It is a guard, not a silently passing test — and it is skipped
-*because* torch/numpy are installed, which is the healthy case.
+The single Python skip is a Gate-4 HNN test guarding the missing-dependency
+branch. Test counts depend on the checkout and installed dependencies.
 
-### A correction — and this one is worth reading
+### Historical correction (2026-09-28)
 
 Earlier drafts claimed **213/213 Python tests passing**. During release
 assembly that figure was flagged as unreproducible and rewritten here as
 "187 collected, 178 passed, 10 skipped".
 
-**That rewrite was wrong, and the 213 was right.** Re-running `pytest -q`
-gives 214 collected, 213 passed, 1 skipped — stable across repeated runs.
+**That rewrite was wrong.** The September run reported 214 collected,
+213 passed, 1 skipped; the current checkout's result is in the table above.
 The 178/187 figure never corresponded to this tree: 178 passed plus 10
 skipped is 188 outcomes, which cannot come from a 187-test collection, so
 it was arithmetically impossible on its face and should have been
@@ -108,13 +105,13 @@ skipped, and the command to reproduce it, in every place it appears.
   - `ShadowResult` had `required: ["verdict"]` only, which is the bare
     -boolean hole described above.
 
-### Not verified by a run in this pass
+### Not re-verified in December
 
 Stated explicitly so nothing here is over-read:
 
-- **The TLA+ models check clean, over a very small state space.** This
-  pass *did* re-run the model check — TLC 2026.09.25 (tla2tools 1.8.0) —
-  and it is now re-run on every CI run rather than sitting disabled.
+- **The TLA+ models checked clean in September, over a very small state
+  space.** The September pass ran TLC 2026.09.25 (tla2tools 1.8.0);
+  the model check was not re-run in December.
   But read the numbers before the word "verified":
 
   | Model | Result | States (distinct) | Depth |
@@ -137,15 +134,13 @@ Stated explicitly so nothing here is over-read:
   Reproduce with `./formal/check.sh`, which fetches a checksum-verified
   tla2tools, runs all four models, and exits non-zero if TLC ever
   accepts a mutant.
-- **`pcp-typescript` has no test suite and does not compile.** Any
-  "three peer SDKs" claim is currently a claim about two SDKs plus a
-  skeleton. The TypeScript build being non-blocking in CI is a declared
-  failure, not a passing check.
-- **`pcp-rust/pcp-ledger` does not compile.** Its CI job is
-  non-blocking, which means nothing about it has been verified.
-- **CI has not yet run on GitHub.** The figures in the table are from
-  local runs on the release machine. The Actions runs are the next step,
-  and if they differ, this table is what needs correcting.
+- **`pcp-typescript` has no test suite.** Its successful build does not
+  establish protocol conformance or runtime behavior.
+- **`pcp-rust/ledger` storage is not verified.** Its Redis and etcd
+  backends contain placeholder operations that can report success without
+  persisting data; a successful build is not a functional storage test.
+- **GitHub CI was not checked in the December pass.** The figures above
+  are local results.
 
 ## Open research problems (not yet resolved)
 
@@ -217,19 +212,17 @@ solved:
   mistaken for a clean type check. Clearing it is the second
   highest-value open contribution in `pcp-python` after picking a
   canonical client.
-- `pcp-rust/ledger` does not compile (**19 errors**), and
-  `pcp-typescript` does not compile (**32**). Both are recorded in their
-  own repos; `pcp-typescript` guards its 32 with a compile-error budget
-  so the number cannot silently drift again.
+- `pcp-typescript` builds but has no test suite. The Rust ledger builds,
+  but its Redis and etcd storage backends are placeholders and must not
+  be relied on for persistence.
 
 ## What this means in practice
 
 - If you are evaluating PCP for a system where Shadow validation,
   conformal prediction, or UWB localization is load-bearing for safety,
   **do your own hardware validation of those specific components**
-  before relying on them. The lease/mutex coordination, gate ordering,
-  and the E-Stop latch are the parts we can currently stand behind
-  unconditionally.
+  before relying on them. Local tests of lease coordination, gate
+  ordering, and the E-Stop latch do not establish hardware safety.
 - Do not treat this document as a complete list of what is unfinished.
   It is a list of what we have *checked*. A repository's own CHANGELOG
   carries the rest.
