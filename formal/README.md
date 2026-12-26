@@ -6,6 +6,12 @@ be (see "self-test" methodology below).
 
     ./formal/check.sh      # all four models; exit 0 only if all four behave
 
+The script pins the checksum of the upstream `v1.8.0` release asset
+published on 2026-12-24. That asset's manifest reports version 2.0 and
+revision `cc8aa015febd8504d74f19b475da489848af9de9`. Upstream may replace
+the asset; a checksum mismatch stops the check until the new asset is
+reviewed.
+
 > **Status: checked on every CI run, and the check is small.** Run
 > `./formal/check.sh` to reproduce it locally. Both models report
 > `No error has been found`, and both mutants are correctly rejected.
@@ -71,7 +77,8 @@ was actually checked.
 ## Self-test methodology (`self-test/`)
 
 Each model has a deliberately-broken sibling in `self-test/` that TLC
-correctly flags. This exists to catch exactly the class of mistake
+must reject with the named invariant violation; a parse or startup error
+does not pass the self-test. This exists to catch exactly the class of mistake
 above — if a "real" spec's invariant check passes vacuously (empty
 `.cfg`, wrong invariant name, etc.), it's easy to mistake that for a
 genuine safety proof. If a self-test mutant ever passes, something is

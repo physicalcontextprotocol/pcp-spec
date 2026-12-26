@@ -78,15 +78,16 @@ jobs:
       # Pinned: tla2tools v1.8.0
       #
       # The tlaplus project RE-PUBLISHES the v1.8.0 release asset: the
-      # URL below serves a fresh master build each time they cut a
-      # release (the asset behind v1.8.0 was replaced on 2026-10-06 with
-      # a build of commit 94d0c50). So this pin is a point-in-time
+      # URL below serves a fresh master build when the asset is replaced.
+      # This pin is for the 2026-12-24 asset, whose manifest identifies
+      # commit cc8aa015febd8504d74f19b475da489848af9de9 and version 2.0.
+      # It is a point-in-time
       # integrity check on the exact jar CI downloads and verifies — not
       # a permanent version lock. When upstream replaces the asset, TLC's
       # checksum check fails closed (red X, never a silent pass); refresh
       # the hash after confirming the new jar's manifest `X-Git-Revision`.
       TLA_VERSION: "1.8.0"
-      TLA_SHA256: "7beec0f04818732a62fa193731711a99aa4f11279499b2360a7d156c519ea78d"
+      TLA_SHA256: "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1"
     steps:
       - uses: actions/checkout@v4
 
@@ -102,7 +103,7 @@ jobs:
             -o tla2tools.jar \
             "https://github.com/tlaplus/tlaplus/releases/download/v${TLA_VERSION}/tla2tools.jar"
           echo "${TLA_SHA256}  tla2tools.jar" | sha256sum -c -
-          echo "TLC v${TLA_VERSION} verified"
+          echo "TLC release asset v${TLA_VERSION} verified"
 
       - name: Check PMCPCore
         run: java -cp tla2tools.jar tlc2.TLC -workers auto -config formal/PMCPCore.cfg formal/PMCPCore.tla
@@ -116,28 +117,21 @@ jobs:
           # success on a mutant, the checker is not actually checking,
           # and every "verified" claim that rests on it is void.
           #
-          # The two commands below are EXPECTED TO FAIL. A non-zero exit
-          # is the pass condition.
           set +e
-          java -cp tla2tools.jar tlc2.TLC -workers auto \
-            -config formal/self-test/PMCPCore_mutant.cfg \
-                     formal/self-test/PMCPCore_mutant.tla
-          if [ $? -eq 0 ]; then
-            echo "::error::TLC accepted a deliberately mutated spec."
-            echo "::error::The model checker is not validating. Do not trust"
-            echo "::error::any verification claim until this is fixed."
-            exit 1
-          fi
-          echo "TLC correctly rejected the mutated PMCPCore model"
-
-          java -cp tla2tools.jar tlc2.TLC -workers auto \
-            -config formal/self-test/PMCPRecovery_mutant.cfg \
-                     formal/self-test/PMCPRecovery_mutant.tla
-          if [ $? -eq 0 ]; then
-            echo "::error::TLC accepted a deliberately mutated spec."
-            exit 1
-          fi
-          echo "TLC correctly rejected the mutated PMCPRecovery model"
+          for model in PMCPCore PMCPRecovery; do
+            invariant=SafetyInv
+            if [ "$model" = PMCPRecovery ]; then invariant=RecoverySafetyInv; fi
+            output=$(java -cp tla2tools.jar tlc2.TLC -workers auto \
+              -config "formal/self-test/${model}_mutant.cfg" \
+              "formal/self-test/${model}_mutant.tla" 2>&1)
+            status=$?
+            printf '%s\n' "$output"
+            if [ "$status" -eq 0 ] || ! grep -Fq "Error: Invariant ${invariant} is violated." <<< "$output"; then
+              echo "::error::${model} mutant did not report the expected invariant violation."
+              exit 1
+            fi
+            echo "TLC rejected ${model} mutant with the expected invariant violation"
+          done
 
   summary:
     name: CI Summary

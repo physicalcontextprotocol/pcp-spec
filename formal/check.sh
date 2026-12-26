@@ -20,8 +20,9 @@
 set -uo pipefail
 
 TLA_VERSION="1.8.0"
-# sha256 of tla2tools.jar from the official tlaplus release.
-TLA_SHA256="ab4694601923fd5ac06452abbf847c366a5054a3d739552085edd6ed986c29ec"
+# Official v1.8.0 release asset snapshot from 2026-12-24 (manifest
+# revision cc8aa015febd8504d74f19b475da489848af9de9; reports version 2.0).
+TLA_SHA256="9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1"
 
 cd "$(dirname "$0")/.."
 JAR="tla2tools.jar"
@@ -38,7 +39,7 @@ if [ ! -f "$JAR" ] || ! echo "$TLA_SHA256  $JAR" | sha256sum -c - >/dev/null 2>&
 fi
 echo "$TLA_SHA256  $JAR" | sha256sum -c - >/dev/null 2>&1 \
   || { echo "ERROR: tla2tools.jar checksum mismatch. Refusing to run."; exit 1; }
-echo "TLC v${TLA_VERSION} (checksum verified)"
+echo "TLC release asset v${TLA_VERSION} (checksum verified)"
 
 # --- the real specs: must check clean -------------------------------------
 for m in PMCPCore PMCPRecovery; do
@@ -53,21 +54,20 @@ for m in PMCPCore PMCPRecovery; do
 done
 
 # --- the mutants: must NOT check clean ------------------------------------
-# A non-zero exit IS the pass condition here. If this ever prints
-# "TLC accepted a deliberately mutated spec", the checker is not
-# validating and every verification claim resting on it is void.
+# A non-zero exit alone could be a parse or startup failure. Require the
+# specific invariant violation as well.
 for m in PMCPCore_mutant PMCPRecovery_mutant; do
   echo
   echo "=== $m (must be REJECTED) ==="
+  invariant=SafetyInv
+  if [ "$m" = PMCPRecovery_mutant ]; then invariant=RecoverySafetyInv; fi
   out=$(tlc "formal/self-test/${m}.cfg" "formal/self-test/${m}.tla" 2>&1); rc=$?
-  echo "$out" | grep -E "Invariant .* is violated" | head -1
-  if [ $rc -eq 0 ]; then
-    echo "FAIL: TLC accepted a deliberately mutated spec."
-    echo "      The model checker is not validating. Do not trust any"
-    echo "      formal claim until this is fixed."
+  printf '%s\n' "$out"
+  if [ "$rc" -eq 0 ] || ! grep -Fq "Error: Invariant ${invariant} is violated." <<< "$out"; then
+    echo "FAIL: $m did not report the expected invariant violation."
     FAILED=1
   else
-    echo "OK: TLC correctly rejected $m"
+    echo "OK: TLC rejected $m with the expected invariant violation"
   fi
 done
 
