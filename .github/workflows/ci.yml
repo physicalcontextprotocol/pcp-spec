@@ -75,19 +75,15 @@ jobs:
     name: TLA+ model check (+ mutant self-test)
     runs-on: ubuntu-latest
     env:
-      # Pinned: tla2tools v1.8.0
-      #
-      # The tlaplus project RE-PUBLISHES the v1.8.0 release asset: the
-      # URL below serves a fresh master build when the asset is replaced.
-      # This pin is for the 2026-12-24 asset, whose manifest identifies
-      # commit cc8aa015febd8504d74f19b475da489848af9de9 and version 2.0.
-      # It is a point-in-time
-      # integrity check on the exact jar CI downloads and verifies — not
-      # a permanent version lock. When upstream replaces the asset, TLC's
-      # checksum check fails closed (red X, never a silent pass); refresh
-      # the hash after confirming the new jar's manifest `X-Git-Revision`.
-      TLA_VERSION: "1.8.0"
-      TLA_SHA256: "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1"
+      # The TLA+ tools are vendored in this repository as tla2tools.jar
+      # (TLC 2026.09.25). Do NOT download
+      # releases/download/v1.8.0/tla2tools.jar in CI: that release asset is
+      # re-published upstream and its bytes change from day to day (it was
+      # rebuilt between 2026-12-24 and 2026-12-27, breaking the previous
+      # download-and-verify step). A pinned hash of a rolling asset is not a
+      # pin. Verifying the checked-in jar instead makes the job
+      # deterministic and offline.
+      TLA_SHA256: "ab4694601923fd5ac06452abbf847c366a5054a3d739552085edd6ed986c29ec"
     steps:
       - uses: actions/checkout@v4
 
@@ -96,14 +92,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Fetch TLC and verify its checksum
+      - name: Verify the checked-in TLC jar
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --retry-delay 2 \
-            -o tla2tools.jar \
-            "https://github.com/tlaplus/tlaplus/releases/download/v${TLA_VERSION}/tla2tools.jar"
           echo "${TLA_SHA256}  tla2tools.jar" | sha256sum -c -
-          echo "TLC release asset v${TLA_VERSION} verified"
+          java -cp tla2tools.jar tlc2.TLC -help 2>&1 | head -2 || true
+          echo "Checked-in tla2tools.jar matches the pinned SHA-256"
 
       - name: Check PMCPCore
         run: java -cp tla2tools.jar tlc2.TLC -workers auto -config formal/PMCPCore.cfg formal/PMCPCore.tla

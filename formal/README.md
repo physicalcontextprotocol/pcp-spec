@@ -6,11 +6,13 @@ be (see "self-test" methodology below).
 
     ./formal/check.sh      # all four models; exit 0 only if all four behave
 
-The script pins the checksum of the upstream `v1.8.0` release asset
-published on 2026-12-24. That asset's manifest reports version 2.0 and
-revision `cc8aa015febd8504d74f19b475da489848af9de9`. Upstream may replace
-the asset; a checksum mismatch stops the check until the new asset is
-reviewed.
+The script verifies the checked-in `tla2tools.jar` (TLC 2026.09.25) against
+a pinned SHA-256. We deliberately do not download the upstream
+`releases/download/v1.8.0` asset: upstream re-publishes it and the bytes
+changed between 2026-12-24 and 2026-12-27, so its hash is not stable. To
+refresh the tools, review the new jar's manifest, replace the checked-in
+file, and update `TLA_SHA256` in `formal/check.sh` and
+`.github/workflows/ci.yml` together.
 
 > **Status: checked on every CI run, and the check is small.** Run
 > `./formal/check.sh` to reproduce it locally. Both models report

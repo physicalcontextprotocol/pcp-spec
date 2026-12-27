@@ -7,6 +7,19 @@ specification. The format follows
 Implementation changes belong in the SDK's own changelog
 (`pcp-python`, `pcp-typescript`, `pcp-rust`).
 
+## [Unreleased]
+
+### Fixed
+- **TLA+ CI no longer downloads a rolling release asset.** The
+  `v1.8.0/tla2tools.jar` URL was rebuilt upstream between 2026-12-24 and
+  2026-12-27, so the pinned SHA-256 made the required TLA+ check fail.
+  CI and `formal/check.sh` now verify the checked-in `tla2tools.jar`
+  (TLC 2026.09.25) against a pinned SHA-256 and never fetch the asset.
+  `formal/check.sh` also computes SHA-256 with `sha256sum` or `shasum`.
+- `LIMITATIONS.md` and `README.md` synced with the pcp-typescript unit
+  suite (50 tests) and the pcp-rust ledger backend fixes; GitHub CI
+  outcomes recorded as checked on 2026-12-27.
+
 ## [0.6.0] — 2026-09-28
 
 First tagged public release of the specification.

@@ -94,9 +94,10 @@ So `formal/self-test/` contains deliberately mutated copies of both
 specs, and the procedure is documented in `formal/README.md` for
 anyone who does not want to take our word for it.
 
-This is checked on every CI run. The `tla` job installs a pinned,
-checksum-verified `tla2tools` and runs all four models — the two real
-specs, which must check clean, and the two mutants, which **must not**.
+This is checked on every CI run. The `tla` job verifies the checked-in
+`tla2tools.jar` against its pinned SHA-256 (no rolling upstream download)
+and runs all four models — the two real specs, which must check clean,
+and the two mutants, which **must not**.
 
 That job used to be permanently disabled behind `if: ${{ false }}`, on
 the stated grounds that TLC "needs a JDK" and the sweep was "slow
@@ -130,8 +131,8 @@ behaviour of real hardware. See `LIMITATIONS.md`.
 | Repository | What it is |
 |---|---|
 | [`pcp-python`](https://github.com/physicalcontextprotocol/pcp-python) | Python SDK — local test results and caveats in [LIMITATIONS.md](LIMITATIONS.md) |
-| [`pcp-typescript`](https://github.com/physicalcontextprotocol/pcp-typescript) | TypeScript SDK — builds locally; no test suite |
-| [`pcp-rust`](https://github.com/physicalcontextprotocol/pcp-rust) | Rust crates — core tests pass locally; ledger builds but has placeholder storage backends |
+| [`pcp-typescript`](https://github.com/physicalcontextprotocol/pcp-typescript) | TypeScript SDK — builds locally; 50-test unit suite, transport paths untested |
+| [`pcp-rust`](https://github.com/physicalcontextprotocol/pcp-rust) | Rust crates — core (43) and ledger (7) tests pass; Redis/etcd ledger backends are explicitly unsupported |
 | [`pcp-conformance`](https://github.com/physicalcontextprotocol/pcp-conformance) | 42 tests against an in-process mock; real implementations need separate testing |
 | [`pcp-safety`](https://github.com/physicalcontextprotocol/pcp-safety) | Safety loop, TEE attestator, multisig gate, edge hardening |
 | [`pcp-servers`](https://github.com/physicalcontextprotocol/pcp-servers) | Illustrative robot servers |

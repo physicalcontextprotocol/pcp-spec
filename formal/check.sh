@@ -15,14 +15,17 @@
 # Exit 1 = something regressed. Do not trust any formal claim until fixed.
 #
 # Usage:  ./formal/check.sh
-# Needs:  a JDK 11+ on PATH, curl, sha256sum (or shasum -a 256)
+# Needs:  a JDK 11+ on PATH, sha256sum (or shasum -a 256)
 
 set -uo pipefail
 
-TLA_VERSION="1.8.0"
-# Official v1.8.0 release asset snapshot from 2026-12-24 (manifest
-# revision cc8aa015febd8504d74f19b475da489848af9de9; reports version 2.0).
-TLA_SHA256="9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1"
+# SHA-256 of the tla2tools.jar checked into this repository (TLC 2026.09.25).
+# We verify that jar rather than downloading the upstream
+# releases/download/v1.8.0 asset: upstream re-publishes that asset and its
+# bytes changed between 2026-12-24 and 2026-12-27, so a pinned hash of it
+# cannot hold. If the jar is missing or differs, restore it from git
+# (git checkout -- tla2tools.jar); do not silently fetch a replacement.
+TLA_SHA256="ab4694601923fd5ac06452abbf847c366a5054a3d739552085edd6ed986c29ec"
 
 cd "$(dirname "$0")/.."
 JAR="tla2tools.jar"
@@ -30,16 +33,23 @@ FAILED=0
 
 tlc() { java -cp "$JAR" tlc2.TLC -workers auto -config "$1" "$2"; }
 
-# --- obtain TLC, verified -------------------------------------------------
-if [ ! -f "$JAR" ] || ! echo "$TLA_SHA256  $JAR" | sha256sum -c - >/dev/null 2>&1; then
-  echo "fetching tla2tools v${TLA_VERSION}..."
-  curl -fsSL --retry 3 --retry-delay 2 -o "$JAR" \
-    "https://github.com/tlaplus/tlaplus/releases/download/v${TLA_VERSION}/tla2tools.jar" \
-    || { echo "ERROR: could not download tla2tools. The models were NOT checked."; exit 1; }
+# --- verify the checked-in TLC jar -----------------------------------------
+if [ ! -f "$JAR" ]; then
+  echo "ERROR: $JAR is missing. Restore it with: git checkout -- $JAR"
+  echo "The models were NOT checked."
+  exit 1
 fi
-echo "$TLA_SHA256  $JAR" | sha256sum -c - >/dev/null 2>&1 \
-  || { echo "ERROR: tla2tools.jar checksum mismatch. Refusing to run."; exit 1; }
-echo "TLC release asset v${TLA_VERSION} (checksum verified)"
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL_SHA=$(sha256sum "$JAR" | awk '{print $1}')
+else
+  ACTUAL_SHA=$(shasum -a 256 "$JAR" | awk '{print $1}')
+fi
+if [ "$ACTUAL_SHA" != "$TLA_SHA256" ]; then
+  echo "ERROR: $JAR checksum mismatch (got $ACTUAL_SHA). Refusing to run."
+  echo "Restore the checked-in jar with: git checkout -- $JAR"
+  exit 1
+fi
+echo "Checked-in tla2tools.jar (TLC 2026.09.25) verified"
 
 # --- the real specs: must check clean -------------------------------------
 for m in PMCPCore PMCPRecovery; do
