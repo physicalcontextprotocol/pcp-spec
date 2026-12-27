@@ -20,8 +20,8 @@ validator, or a CI job — not by design intent or code review.
 | `pcp-rust/pcp-core` | `cargo test --offline` | **43 passed, 0 failed** |
 | `pcp-conformance` | `python3 -m pytest -q` | **42 passed** against the in-process mock; pytest-asyncio reports a deprecated event-loop fixture |
 | `pcp-spec` schema | `python schema/v0.6.0/verify.py` | **5 fixtures, 0 failures** — 2 valid accepted, 3 invalid rejected *for the stated reason* |
-| `pcp-typescript` | `npm run build` and `./node_modules/.bin/tsc --noEmit`, with existing local dependencies | Both pass. No test suite exists. |
-| `pcp-rust/ledger` | `cargo build --offline` | Builds with warnings; this does not verify its storage backends. |
+| `pcp-typescript` | `npm run build`, `./node_modules/.bin/tsc --noEmit`, and `npm test` (Jest), with existing local dependencies | Build and type-check pass; **50 unit tests pass**. Transport paths remain untested. |
+| `pcp-rust/ledger` | `cargo build --offline` and `cargo test --offline` (2026-12-27) | Builds and **7 tests pass**; Redis/etcd backends return an explicit `Unsupported` error and are rejected during initialization. No persistent backend exists. |
 | `pcp-cpp` | Fresh CMake build followed by `ctest --output-on-failure` | **2 CTest tests passed**; the interop test reported 17 checks passed, 0 skipped. ROS 2 was disabled. |
 
 **A note on how to check the TypeScript number, because it bites.** With
@@ -134,13 +134,17 @@ Stated explicitly so nothing here is over-read:
   Reproduce with `./formal/check.sh`, which fetches a checksum-verified
   tla2tools, runs all four models, and exits non-zero if TLC ever
   accepts a mutant.
-- **`pcp-typescript` has no test suite.** Its successful build does not
-  establish protocol conformance or runtime behavior.
+- **`pcp-typescript` has a unit suite (50 tests), but no transport or
+  conformance tests.** A green suite establishes the pure safety,
+  middleware and utility logic, not protocol conformance or runtime
+  behavior over a live connection.
 - **`pcp-rust/ledger` storage is not verified.** Its Redis and etcd
-  backends contain placeholder operations that can report success without
-  persisting data; a successful build is not a functional storage test.
-- **GitHub CI was not checked in the December pass.** The figures above
-  are local results.
+  backends are unimplemented and now fail explicitly with `Unsupported`
+  instead of reporting success; the default backend is in-memory. A
+  successful build and its 7 tests are not a functional persistence test.
+- **GitHub CI was checked on 2026-12-27** for the repositories touched in
+  the December pass; the figures above remain local results and are
+  listed separately from CI outcomes.
 
 ## Open research problems (not yet resolved)
 
@@ -212,9 +216,10 @@ solved:
   mistaken for a clean type check. Clearing it is the second
   highest-value open contribution in `pcp-python` after picking a
   canonical client.
-- `pcp-typescript` builds but has no test suite. The Rust ledger builds,
-  but its Redis and etcd storage backends are placeholders and must not
-  be relied on for persistence.
+- `pcp-typescript` builds and has a 50-test unit suite covering pure
+  logic, but no transport/conformance tests. The Rust ledger builds and
+  its tests pass, but its Redis and etcd storage backends are explicitly
+  unsupported and it must not be relied on for persistence.
 
 ## What this means in practice
 

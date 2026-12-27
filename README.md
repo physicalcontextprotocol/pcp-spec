@@ -130,8 +130,8 @@ behaviour of real hardware. See `LIMITATIONS.md`.
 | Repository | What it is |
 |---|---|
 | [`pcp-python`](https://github.com/physicalcontextprotocol/pcp-python) | Python SDK — local test results and caveats in [LIMITATIONS.md](LIMITATIONS.md) |
-| [`pcp-typescript`](https://github.com/physicalcontextprotocol/pcp-typescript) | TypeScript SDK — builds locally; no test suite |
-| [`pcp-rust`](https://github.com/physicalcontextprotocol/pcp-rust) | Rust crates — core tests pass locally; ledger builds but has placeholder storage backends |
+| [`pcp-typescript`](https://github.com/physicalcontextprotocol/pcp-typescript) | TypeScript SDK — builds locally; 50-test unit suite, transport paths untested |
+| [`pcp-rust`](https://github.com/physicalcontextprotocol/pcp-rust) | Rust crates — core (43) and ledger (7) tests pass; Redis/etcd ledger backends are explicitly unsupported |
 | [`pcp-conformance`](https://github.com/physicalcontextprotocol/pcp-conformance) | 42 tests against an in-process mock; real implementations need separate testing |
 | [`pcp-safety`](https://github.com/physicalcontextprotocol/pcp-safety) | Safety loop, TEE attestator, multisig gate, edge hardening |
 | [`pcp-servers`](https://github.com/physicalcontextprotocol/pcp-servers) | Illustrative robot servers |
