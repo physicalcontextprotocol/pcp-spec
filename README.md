@@ -94,9 +94,10 @@ So `formal/self-test/` contains deliberately mutated copies of both
 specs, and the procedure is documented in `formal/README.md` for
 anyone who does not want to take our word for it.
 
-This is checked on every CI run. The `tla` job installs a pinned,
-checksum-verified `tla2tools` and runs all four models — the two real
-specs, which must check clean, and the two mutants, which **must not**.
+This is checked on every CI run. The `tla` job verifies the checked-in
+`tla2tools.jar` against its pinned SHA-256 (no rolling upstream download)
+and runs all four models — the two real specs, which must check clean,
+and the two mutants, which **must not**.
 
 That job used to be permanently disabled behind `if: ${{ false }}`, on
 the stated grounds that TLC "needs a JDK" and the sweep was "slow

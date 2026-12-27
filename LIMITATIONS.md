@@ -131,9 +131,9 @@ Stated explicitly so nothing here is over-read:
   and the checker works", never as "the behaviour of a real system is
   proved".
 
-  Reproduce with `./formal/check.sh`, which fetches a checksum-verified
-  tla2tools, runs all four models, and exits non-zero if TLC ever
-  accepts a mutant.
+  Reproduce with `./formal/check.sh`, which verifies the checked-in
+  `tla2tools.jar` against its pinned SHA-256, runs all four models, and
+  exits non-zero if TLC ever accepts a mutant.
 - **`pcp-typescript` has a unit suite (50 tests), but no transport or
   conformance tests.** A green suite establishes the pure safety,
   middleware and utility logic, not protocol conformance or runtime
